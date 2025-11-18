@@ -1,0 +1,68 @@
+package com.example.blog.model.service;
+
+import com.example.blog.model.dto.user.UserRequestDto;
+import com.example.blog.model.dto.user.UserResponseDto;
+import com.example.blog.model.mapper.UserMapper;
+import com.example.blog.model.model.User;
+import com.example.blog.model.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+
+@Service
+public class UserService {
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final UserMapper userMapper;
+
+    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, UserMapper userMapper) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.userMapper = userMapper;
+    }
+
+    public UserResponseDto createuser(UserRequestDto requestDto) {
+        User user = userMapper.toentity(requestDto);
+        user.setPassword(passwordEncoder.encode(requestDto.getPassword()));
+        User savedUser = userRepository.save(user);
+        return userMapper.toresponse(savedUser);
+
+    }
+
+    public List<UserResponseDto> getAllUsers() {
+        return userRepository.findAll()
+                .stream()
+                .map(userMapper::toresponse)
+                .collect(Collectors.toList());
+    }
+
+    public UserResponseDto getUserById(Long id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+        return userMapper.toresponse(user);
+    }
+
+    public UserResponseDto updateUser(Long id, UserRequestDto requestDto) {
+        User existing = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+
+        existing.setUsername(requestDto.getUsername());
+        existing.setEmail(requestDto.getEmail());
+        existing.setPassword(passwordEncoder.encode(requestDto.getPassword()));
+
+        User updated = userRepository.save(existing);
+        return userMapper.toresponse(updated);
+    }
+
+    public void deleteUser(Long id) {
+        userRepository.deleteById(id);
+
+    }
+
+}
+
+
+
